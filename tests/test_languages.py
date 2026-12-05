@@ -10,7 +10,7 @@ from graphify.extract import (
     extract_groovy, extract_sln, extract_csproj, extract_xaml, extract_razor,
     extract_dm, extract_dmi, extract_dmm, extract_dmf,
     extract_powershell, extract_apex, extract_commonlisp, extract_verilog,
-    extract_powershell_manifest, extract_robot,
+    extract_powershell_manifest, extract_robot, extract_abap,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -84,6 +84,57 @@ def _edge_labels(result: dict, relation: str, context: str | None = None) -> set
             continue
         pairs.add((labels.get(edge["source"], edge["source"]), labels.get(edge["target"], edge["target"])))
     return pairs
+
+
+# ── ABAP ──────────────────────────────────────────────────────────────────────
+
+def test_abap_no_error():
+    r = extract_abap(FIXTURES / "sample.abap")
+    assert "error" not in r
+
+
+def test_abap_finds_nodes():
+    r = extract_abap(FIXTURES / "sample.abap")
+    labels = _labels(r)
+    assert any("/IGZ/CL_DEMO" in l for l in labels)
+    assert any("/IGZ/IF_WORKER" in l for l in labels)
+    assert any("run" in l for l in labels)
+    assert any("calculate_totals" in l for l in labels)
+    assert any("Z_IGZ_HELPER" in l for l in labels)
+
+
+def test_abap_contains_edges():
+    r = extract_abap(FIXTURES / "sample.abap")
+    contains = _edge_labels(r, "contains")
+    assert ("sample.abap", "/IGZ/CL_DEMO") in contains
+    assert ("/IGZ/CL_DEMO", "run") in contains
+    assert ("/IGZ/CL_HELPER", "create") in contains
+    assert ("sample.abap", "calculate_totals") in contains
+    assert ("sample.abap", "Z_IGZ_HELPER") in contains
+
+
+def test_abap_call_edges():
+    r = extract_abap(FIXTURES / "sample.abap")
+    calls = _edge_labels(r, "calls", "call")
+    assert ("run", "execute") in calls
+    assert ("run", "create") in calls
+    assert ("run", "Z_IGZ_HELPER") in calls
+    assert ("run", "calculate_totals") in calls
+
+
+def test_abap_reference_edges():
+    r = extract_abap(FIXTURES / "sample.abap")
+    refs = _edge_labels(r, "references", "type")
+    assert ("run", "/IGZ/IF_WORKER") in refs
+    assert ("run", "/IGZ/CL_HELPER") in refs
+
+
+def test_abap_no_dangling_edges():
+    r = extract_abap(FIXTURES / "sample.abap")
+    node_ids = {n["id"] for n in r["nodes"]}
+    for edge in _edges_with_relation(r, "contains", "calls", "references"):
+        assert edge["source"] in node_ids
+        assert edge["target"] in node_ids
 
 
 # ── Java ──────────────────────────────────────────────────────────────────────
