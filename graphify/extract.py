@@ -63,6 +63,7 @@ from graphify.extractors.base import (  # noqa: F401
 )
 from graphify.extractors.apex import extract_apex  # noqa: F401
 from graphify.extractors.abap import extract_abap  # noqa: F401
+from graphify.extractors.abap_cds import extract_abap_cds  # noqa: F401
 from graphify.extractors.bash import extract_bash  # noqa: F401
 from graphify.extractors.blade import extract_blade  # noqa: F401
 from graphify.extractors.cobol import extract_cobol, resolve_cobol_copybook_performs  # noqa: F401
@@ -5204,6 +5205,7 @@ _CASE_INSENSITIVE_EXTS = frozenset({
     ".cbl", ".cob", ".cobol", ".cpy",
     ".vb",
     ".abap",
+    ".asddls",
 })
 
 
@@ -5241,6 +5243,7 @@ _LANG_FAMILY_BY_EXT: dict[str, str] = {
     ".rs": "rust",
     ".cbl": "cobol", ".cob": "cobol", ".cobol": "cobol", ".cpy": "cobol",
     ".abap": "abap",
+    ".asddls": "abap",
     ".liquid": "liquid",
     ".r": "r",
     ".sol": "solidity",
@@ -12288,6 +12291,7 @@ _DISPATCH: dict[str, Any] = {
     ".php": extract_php,
     ".swift": extract_swift,
     ".abap": extract_abap,
+    ".asddls": extract_abap_cds,
     ".lua": extract_lua,
     ".luau": extract_lua,
     ".toc": extract_lua,
