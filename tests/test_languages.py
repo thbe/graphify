@@ -10,7 +10,7 @@ from graphify.extract import (
     extract_groovy, extract_sln, extract_csproj, extract_xaml, extract_razor,
     extract_dm, extract_dmi, extract_dmm, extract_dmf,
     extract_powershell, extract_apex, extract_commonlisp, extract_verilog,
-    extract_powershell_manifest, extract_robot, extract_abap,
+    extract_powershell_manifest, extract_robot, extract_abap, extract_abap_cds,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -133,6 +133,45 @@ def test_abap_no_dangling_edges():
     r = extract_abap(FIXTURES / "sample.abap")
     node_ids = {n["id"] for n in r["nodes"]}
     for edge in _edges_with_relation(r, "contains", "calls", "references"):
+        assert edge["source"] in node_ids
+        assert edge["target"] in node_ids
+
+def test_abap_cds_no_error():
+    r = extract_abap_cds(FIXTURES / "sample.asddls")
+    assert "error" not in r
+
+
+def test_abap_cds_finds_nodes():
+    r = extract_abap_cds(FIXTURES / "sample.asddls")
+    labels = _labels(r)
+    assert "/IGZ/CDS_SALES" in labels
+    assert "/IGZ/CDS_SALES_EXT" in labels
+    assert "/IGZ/SALES_HDR" in labels
+    assert "/IGZ/SALES_ITEM" in labels
+
+
+def test_abap_cds_edges():
+    r = extract_abap_cds(FIXTURES / "sample.asddls")
+    contains = _edge_labels(r, "contains")
+    assert ("sample.asddls", "/IGZ/CDS_SALES") in contains
+    assert ("sample.asddls", "/IGZ/CDS_SALES_EXT") in contains
+
+    source_edges = _edge_labels(r, "source", "from")
+    assert ("/IGZ/CDS_SALES", "/IGZ/SALES_HDR") in source_edges
+
+    join_edges = _edge_labels(r, "joins", "join")
+    assert ("/IGZ/CDS_SALES", "/IGZ/SALES_ITEM") in join_edges
+    assert ("/IGZ/CDS_SALES", "I_BusinessPartner") in join_edges
+
+    deps = _edge_labels(r, "depends_on")
+    assert ("/IGZ/CDS_SALES", "/IGZ/CDS_TEXT") in deps
+    assert ("/IGZ/CDS_SALES_EXT", "/IGZ/CDS_SALES") in deps
+
+
+def test_abap_cds_no_dangling_edges():
+    r = extract_abap_cds(FIXTURES / "sample.asddls")
+    node_ids = {n["id"] for n in r["nodes"]}
+    for edge in _edges_with_relation(r, "contains", "source", "joins", "depends_on"):
         assert edge["source"] in node_ids
         assert edge["target"] in node_ids
 
